@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HF Co-pilot — Rischio di riammissione alla dimissione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKEN — tema chiaro
+   ============================================================ */
+:root{
+  --bg:#EEF1F7; --bg2:#E4E8EF;
+  --card:#FFFFFF; --card-sub:#F7F8FA;
+  --border:#E5E5EA; --border-str:#D3D3DA; --rule:#F0F0F2;
+  --tx:#1D1D1F; --tx2:#5A5A5F; --tx3:#8E8E93; --tx4:#AEAEB2;
+  --accent:#0A84FF; --accent-tx:#0A6CF1; --accent-bg:#E8F1FE;
+  --danger:#F2544F; --danger-tx:#C23B37; --danger-bg:#FBE3E2;
+  --warn:#F97316; --warn-tx:#C2650A; --warn-bg:#FFF7EA; --warn-br:#F3CF9B;
+  --ok:#1E8E57; --ok-bg:#E3F6EC;
+  --blue:#4C7DF0; --blue-tx:#2563C9;
+  --chip:#F0F0F3;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16161A; --bg2:#101014;
+    --card:#1F1F25; --card-sub:#26262E;
+    --border:#30303A; --border-str:#3A3A46; --rule:#2A2A33;
+    --tx:#F2F2F5; --tx2:#B6B6C0; --tx3:#8A8A96; --tx4:#6A6A76;
+    --accent:#0A84FF; --accent-tx:#64A9FF; --accent-bg:#13263E;
+    --danger:#F2544F; --danger-tx:#FF8A86; --danger-bg:#3A1F1E;
+    --warn:#F97316; --warn-tx:#F0A94B; --warn-bg:#33240F; --warn-br:#6B4A1C;
+    --ok:#3DBD7D; --ok-bg:#15301F;
+    --blue:#5B8DEF; --blue-tx:#8FB4F7;
+    --chip:#2C2C35;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16161A; --bg2:#101014;
+  --card:#1F1F25; --card-sub:#26262E;
+  --border:#30303A; --border-str:#3A3A46; --rule:#2A2A33;
+  --tx:#F2F2F5; --tx2:#B6B6C0; --tx3:#8A8A96; --tx4:#6A6A76;
+  --accent:#0A84FF; --accent-tx:#64A9FF; --accent-bg:#13263E;
+  --danger:#F2544F; --danger-tx:#FF8A86; --danger-bg:#3A1F1E;
+  --warn:#F97316; --warn-tx:#F0A94B; --warn-bg:#33240F; --warn-br:#6B4A1C;
+  --ok:#3DBD7D; --ok-bg:#15301F;
+  --blue:#5B8DEF; --blue-tx:#8FB4F7;
+  --chip:#2C2C35;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; background:linear-gradient(160deg,var(--bg),var(--bg2));
+  background-attachment:fixed; color:var(--tx);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  font-size:14px; -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+
+/* ============================================================
+   IMPALCATURA
+   ============================================================ */
+.wrap{max-width:1560px;margin:0 auto;padding:18px}
+.topbar{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.topbar .sub{color:var(--tx3);font-size:12.5px}
+.spacer{flex:1}
+.ghost{
+  border:1px solid var(--border-str);background:var(--card);color:var(--tx);
+  border-radius:8px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+}
+.ghost:hover{border-color:var(--accent);color:var(--accent-tx)}
+
+.layout{display:grid;grid-template-columns:252px minmax(0,1fr);gap:14px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;
+  padding:18px 20px;box-shadow:var(--shadow);min-width:0;
+}
+.card h2{margin:0;font-size:15.5px;font-weight:600;letter-spacing:-.1px}
+.card h2 .tag{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-right:7px;
+  border-radius:5px;background:var(--chip);color:var(--tx2);font-size:11px;font-weight:700;vertical-align:2px}
+.card .sub{margin:4px 0 0;font-size:11.5px;color:var(--tx3);line-height:1.45}
+.head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.head .spacer{flex:1}
+.full{grid-column:1/-1}
+
+/* ============================================================
+   SIDEBAR / COORTE
+   ============================================================ */
+.side{position:sticky;top:12px}
+.side h3{margin:0 0 3px;font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--tx3)}
+.side .hint{font-size:11px;color:var(--tx4);margin:0 0 11px}
+.plist{display:flex;flex-direction:column;gap:7px}
+.pitem{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 11px;
+  font:inherit;color:var(--tx);transition:border-color .12s,transform .12s;
+}
+.pitem:hover{border-color:var(--border-str);transform:translateX(1px)}
+.pitem[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2.5px var(--accent-bg)}
+.pitem .nm{font-size:12.5px;font-weight:600;line-height:1.3}
+.pitem .mt{font-size:10.5px;color:var(--tx3)}
+.risk-badge{
+  margin-left:auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;white-space:nowrap;
+}
+.r-hi{background:var(--danger-bg);color:var(--danger-tx)}
+.r-md{background:var(--warn-bg);color:var(--warn-tx)}
+.r-lo{background:var(--ok-bg);color:var(--ok)}
+
+/* ============================================================
+   BANNER
+   ============================================================ */
+.banner{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-bottom:14px;
+  background:var(--card);border:1px solid var(--border);border-radius:11px;padding:11px 16px;box-shadow:var(--shadow)}
+.banner .id{font-size:15px;font-weight:600}
+.banner .age{font-size:13px;color:var(--tx2)}
+.pill{font-size:11.5px;padding:4px 11px;border-radius:12px;background:var(--chip);color:var(--tx2);white-space:nowrap}
+.pill.acc{background:var(--accent-bg);color:var(--accent-tx);font-weight:600}
+.banner .t0{margin-left:auto;font-size:12px;color:var(--tx3)}
+
+/* ============================================================
+   GRAFICO RISCHIO
+   ============================================================ */
+.seg{display:inline-flex;background:var(--chip);border-radius:8px;padding:2.5px;gap:2px}
+.seg button{
+  border:0;background:transparent;color:var(--tx2);font:inherit;font-size:11.5px;font-weight:500;
+  padding:5px 11px;border-radius:6px;cursor:pointer;
+}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chartrow{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap}
+.chartbox{flex:1 1 380px;min-width:0;position:relative}
+.kpis{display:flex;flex-direction:column;gap:10px;width:188px;flex:0 0 auto}
+.kpi{background:var(--card-sub);border-radius:10px;padding:13px 15px}
+.kpi .v{font-size:27px;font-weight:700;letter-spacing:-.8px;line-height:1.1}
+.kpi .l{font-size:10.5px;color:var(--tx3);margin-top:3px;line-height:1.35}
+.kpi .d{font-size:11px;font-weight:600;margin-top:5px}
+svg{display:block;max-width:100%;overflow:visible}
+.bar{cursor:pointer;transition:opacity .12s}
+.bar:hover{opacity:.82}
+.tip{
+  position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:var(--tx);color:var(--card);border-radius:7px;padding:7px 10px;font-size:11px;
+  line-height:1.5;white-space:nowrap;z-index:30;transform:translate(-50%,-115%);
+}
+
+/* ============================================================
+   SHAP
+   ============================================================ */
+.shap{display:flex;flex-direction:column;gap:2px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;
+  padding:5px 6px;border-radius:7px;cursor:pointer;transition:background .12s}
+.srow:hover,.srow.on{background:var(--card-sub)}
+.srow .lab{font-size:12px;line-height:1.35;min-width:0}
+.srow .lab em{font-style:normal;color:var(--tx4);font-size:10.5px}
+.sbar{position:relative;height:15px}
+.sbar .axis{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-str)}
+.sbar i{position:absolute;top:1px;height:13px;border-radius:3px;display:block;transition:all .3s cubic-bezier(.4,0,.2,1)}
+.sbar b{position:absolute;top:0;font-size:10px;font-weight:500;line-height:15px}
+.axlab{display:flex;justify-content:space-between;font-size:10px;color:var(--tx4);margin-top:8px}
+
+/* ============================================================
+   CASI SIMILI
+   ============================================================ */
+.cells{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.cell{width:21px;height:21px;border-radius:5px;transition:transform .12s}
+.cell:hover{transform:scale(1.15)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--tx2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.lg{width:8px;height:8px;border-radius:50%}
+.strip{background:var(--card-sub);border-radius:9px;padding:11px 14px;margin-top:13px;font-size:11.5px;line-height:1.55}
+.strip b{font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+
+/* ============================================================
+   RICONCILIAZIONE
+   ============================================================ */
+.med{display:grid;grid-template-columns:minmax(0,1fr) 86px 96px;gap:10px;align-items:center;
+  padding:9px 2px;border-bottom:1px solid var(--rule);font-size:12.5px}
+.med:last-child{border-bottom:0}
+.med .atc{font-size:10.5px;background:var(--chip);color:var(--tx2);border-radius:5px;padding:3px 0;text-align:center}
+.med .st{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:6px}
+.med .dose{grid-column:1/-1;font-size:10.5px;color:var(--tx4);margin-top:-5px}
+.flag{background:var(--warn-bg);border:1px solid var(--warn-br);border-radius:9px;padding:10px 13px;margin-top:11px}
+.flag .t{font-size:12px;font-weight:600;margin-bottom:3px}
+.flag .d{font-size:11px;color:var(--warn-tx);line-height:1.5}
+.ic{width:17px;height:17px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+/* ============================================================
+   SIMULAZIONE
+   ============================================================ */
+.sw{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.sw:last-of-type{border-bottom:0}
+.sw input{margin:2px 0 0;accent-color:var(--accent);width:16px;height:16px;flex:0 0 auto}
+.sw .tt{font-size:12.5px;font-weight:500}
+.sw .dd{font-size:11px;color:var(--tx3);margin-top:2px;line-height:1.45}
+.delta{margin-top:12px;background:var(--card-sub);border-radius:10px;padding:13px 15px;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.delta .n{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.delta .lab{font-size:11px;color:var(--tx3);line-height:1.4}
+.arrowto{color:var(--tx4);font-size:16px}
+
+/* ============================================================
+   PERCORSO NEL GRAFO
+   ============================================================ */
+.gp{font-size:11.5px;line-height:1.6;color:var(--tx2);margin:0;padding:0;list-style:none;
+  max-height:214px;overflow-y:auto}
+.gp li{padding:7px 0;border-bottom:1px solid var(--rule)}
+.gp li:last-child{border-bottom:0}
+.gp .n{color:var(--accent-tx);font-weight:500}
+.gp .r{color:var(--warn-tx);font-weight:500}
+.prov{font-size:10.5px;color:var(--tx4);margin-top:11px;line-height:1.5}
+
+/* ============================================================
+   BARRA AZIONI
+   ============================================================ */
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--border);border-radius:13px;padding:14px 20px;
+  margin-top:14px;box-shadow:var(--shadow)}
+.actions .ttl{font-size:14.5px;font-weight:600}
+.actions .mt{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.btn{border:0;border-radius:8px;padding:9px 18px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--border-str);font-weight:500}
+.btn.txt{background:transparent;color:var(--tx3);font-weight:500}
+.logged{font-size:11.5px;color:var(--ok);font-weight:500}
+footer{font-size:10.5px;color:var(--tx4);margin:16px 2px 4px;line-height:1.6}
+
+@media (max-width:1180px){
+  .layout{grid-template-columns:1fr}
+  .side{position:static}
+  .plist{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .pitem{min-width:214px}
+}
+@media (max-width:860px){
+  .grid{grid-template-columns:1fr}
+  .kpis{width:100%;flex-direction:row}
+  .kpi{flex:1}
+  .srow{grid-template-columns:minmax(0,1fr) 110px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>HF Co-pilot</div>
+    <div class="sub">Rischio di riammissione alla dimissione &middot; scompenso cardiaco HFrEF, LVEF &le; 40 %</div>
+    <div class="spacer"></div>
+    <button class="ghost" id="themeBtn" type="button">Tema</button>
+  </div>
+
+  <div class="layout">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="side">
+      <h3>Coorte in dimissione</h3>
+      <p class="hint">Ricoveri con SDO principale 428.x e LVEF &le; 40 %</p>
+      <div class="plist" id="plist"></div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <main>
+      <div class="banner" id="banner"></div>
+
+      <div class="grid">
+
+        <!-- A — rischio nel tempo -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">A</span>Rischio di riammissione nel tempo</h2>
+              <p class="sub">Hazard condizionato per finestra &middot; decesso come rischio competitivo</p>
+            </div>
+            <div class="spacer"></div>
+            <div class="seg" id="modeSeg">
+              <button type="button" data-mode="hazard" aria-pressed="true">Hazard</button>
+              <button type="button" data-mode="cum" aria-pressed="false">Cumulativa</button>
+            </div>
+          </div>
+          <div class="chartrow">
+            <div class="chartbox"><div id="chart"></div><div class="tip" id="tip"></div></div>
+            <div class="kpis">
+              <div class="kpi"><div class="v" id="ci30">—</div><div class="l">Incidenza cumulativa a 30 giorni</div><div class="d" id="ci30d"></div></div>
+              <div class="kpi"><div class="v" id="ci90">—</div><div class="l">Incidenza cumulativa a 90 giorni</div><div class="d" id="ci90d"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- B — SHAP -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">B</span>Perch&eacute; questa stima</h2>
+              <p class="sub">Contributo di ciascun fattore al log-hazard. Clicca una riga per vedere da dove nasce il dato nel grafo.</p>
+            </div>
+          </div>
+          <div class="shap" id="shap"></div>
+          <div class="axlab"><span>&#9666; riduce il rischio</span><span>aumenta il rischio &#9656;</span></div>
+        </section>
+
+        <!-- C — casi analoghi -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">C</span>Casi storici analoghi</h2>
+              <p class="sub">k-NN sulle quattro dimensioni cliniche, calcolato live su <span id="cohortN">—</span> ricoveri storici</p>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--tx3);display:flex;justify-content:space-between;margin-bottom:5px">
+            <span>Vicini considerati</span><span class="mono" id="kval">12</span>
+          </div>
+          <input type="range" id="kSlider" min="5" max="30" value="12" step="1">
+          <div class="cells" id="cells"></div>
+          <div class="legend" id="legend"></div>
+          <div id="knnChart" style="margin-top:12px"></div>
+          <div class="strip" id="knnStrip"></div>
+        </section>
+
+        <!-- D — riconciliazione -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">D</span>Terapia alla dimissione &middot; riconciliazione</h2>
+              <p class="sub">Confronto per classe ATC di 4&deg; livello (es. C07A) fra terapia d&rsquo;ingresso e di dimissione</p>
+            </div>
+          </div>
+          <div id="meds"></div>
+          <div id="medFlags"></div>
+        </section>
+
+        <!-- E — simulazione -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">E</span>Simulazione controfattuale</h2>
+              <p class="sub">Cosa cambierebbe se intervenissi prima di dimettere. Stima osservazionale, non effetto causale.</p>
+            </div>
+          </div>
+          <div id="sims"></div>
+          <div class="delta" id="delta"></div>
+        </section>
+
+        <!-- F — percorso nel grafo -->
+        <section class="card">
+          <div class="head">
+            <div>
+              <h2><span class="tag">F</span>Percorso di estrazione nel grafo</h2>
+              <p class="sub" id="gpSub">Nodi e relazioni attraversati per costruire il vettore di feature</p>
+            </div>
+          </div>
+          <ul class="gp" id="gp"></ul>
+          <p class="prov" id="prov"></p>
+        </section>
+
+      </div>
+
+      <div class="actions" id="actions"></div>
+
+      <footer>
+        Prototipo dimostrativo a scopo didattico. Il database &egrave; sintetico: nessun dato reale di paziente.
+        Stima osservazionale e non causale &middot; nessuna azione viene eseguita automaticamente &middot; la decisione clinica resta del medico.
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   1. GRAPH DATABASE SIMULATO
+   Rispecchia lo schema Neo4j: Patient, Encounter, Condition, LabResult,
+   ClinicalParameter, Administration, MedicationRequest, ActiveIngredient, ATC.
+   ========================================================================== */
+
+var ATC = {
+  C07AB07:{n:"Bisoprololo", cls:"Beta-bloccante",      ex:"Congescor 2,5 mg"},
+  C07AG02:{n:"Carvedilolo", cls:"Beta-bloccante",      ex:"Dilatrend 6,25 mg"},
+  C09DX04:{n:"Sacubitril/valsartan", cls:"ACE-i / ARNI", ex:"Entresto 24-26 mg"},
+  C09AA05:{n:"Ramipril",    cls:"ACE-i / ARNI",        ex:"Triatec 5 mg"},
+  C03DA01:{n:"Spironolattone", cls:"MRA",              ex:"Aldactone 25 mg"},
+  C03DA04:{n:"Eplerenone",  cls:"MRA",                 ex:"Inspra 25 mg"},
+  A10BK01:{n:"Dapagliflozin", cls:"SGLT2-i",           ex:"Forxiga 10 mg"},
+  A10BK03:{n:"Empagliflozin", cls:"SGLT2-i",           ex:"Jardiance 10 mg"},
+  C03CA01:{n:"Furosemide",  cls:"Diuretico dell'ansa", ex:"Lasix 40 mg"}
+};
+var CLASSES = ["Beta-bloccante","ACE-i / ARNI","MRA","SGLT2-i"];
+
+/* generatore deterministico: la coorte storica e' sempre identica */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var rnd = mulberry32(20261010);
+function rg(lo,hi){return lo+rnd()*(hi-lo);}
+function ri(lo,hi){return Math.round(rg(lo,hi));}
+
+/* ---- modello: hazard discreto proporzionale a 5 finestre ---- */
+var WINDOWS = [{l:"0-7 gg",d:7},{l:"8-14",d:7},{l:"15-30",d:16},{l:"31-60",d:30},{l:"61-90",d:30}];
+var BASE_R  = [0.0337,0.0187,0.0115,0.0091,0.0068];
+var BASE_D  = [0.0010,0.0008,0.0011,0.0014,0.0014];
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* trasforma le grandezze cliniche grezze nelle covariate del modello */
+function features(e){
+  return {
+    bnp   : clamp((e.bnpDrop+30)/40, -0.5, 1.5),
+    iv    : e.ivDiur48 ? 1 : 0,
+    mra   : e.mraMissing ? 1 : 0,
+    wt    : clamp((2.5-e.weightDrop)/2.5, -0.5, 1.2),
+    egfr  : clamp((-e.egfrDelta-5)/10, -0.8, 1.5),
+    sbp   : clamp((110-e.sbp)/20, -0.6, 1.2),
+    hr    : clamp((e.hr-80)/20, -0.6, 1.2),
+    prior : clamp(e.priorAdm,0,3),
+    age   : (e.age-70)/10,
+    lvef  : (35-e.lvef)/10
+  };
+}
+var COEF = {bnp:0.95, iv:0.55, mra:0.45, wt:0.30, egfr:0.50, sbp:0.40, hr:0.35, prior:0.35, age:0.15, lvef:0.20};
+var FLABEL = {
+  bnp  :["NT-proBNP: variazione nel ricovero","decongestione attesa &ge; 30 %"],
+  iv   :["Furosemide e.v. nelle ultime 48 h",""],
+  mra  :["MRA assente alla dimissione",""],
+  wt   :["Calo ponderale durante la degenza",""],
+  egfr :["Andamento eGFR nel ricovero",""],
+  sbp  :["Pressione sistolica alla dimissione",""],
+  hr   :["Frequenza cardiaca alla dimissione",""],
+  prior:["Ricoveri nei 12 mesi precedenti",""],
+  age  :["Et&agrave;",""],
+  lvef :["Frazione di eiezione",""]
+};
+/* percorso nel grafo che produce ciascuna covariata */
+var FPATH = {
+  bnp  :["(:Encounter)-[:HAS_SPECIMEN]->(:Specimen)-[:YIELDS]->(:LabResult {analyte:'NTproBNP'})","ordina per date; primo valore = ingresso, ultimo = pre-dimissione; variazione relativa"],
+  iv   :["(:Encounter)-[:HAS_ADMINISTRATION]->(:Administration)-[:FOR_INGREDIENT]->(:ActiveIngredient)-[:CLASSIFIED_AS]->(:ATC {id:'C03CA01'})","filtra route = 'EV' e date nelle ultime 48 h prima di endDate"],
+  mra  :["(:Encounter)-[:HAS_MEDICATION_REQUEST]->(:MedicationRequest {context:'Discharge'})-[:FOR_INGREDIENT]->(:ActiveIngredient)-[:CLASSIFIED_AS]->(:ATC)","confronta le classi ATC (prefisso di 4° livello, es. C03DA) con quelle del context 'Admission'"],
+  wt   :["(:Encounter)-[:HAS_CLINICAL_PARAMETER]->(:ClinicalParameter {type:'BodyWeight'})","differenza fra prima e ultima rilevazione del ricovero"],
+  egfr :["(:LabResult {analyte:'eGFR'})-[:NEXT_LAB_RESULT]->(:LabResult {analyte:'eGFR'})","traiettoria intra-ricovero percorsa sulla catena materializzata"],
+  sbp  :["(:Encounter)-[:HAS_CLINICAL_PARAMETER]->(:ClinicalParameter {type:'SystolicBloodPressure'})","rilevazione con date piu' prossima a endDate"],
+  hr   :["(:Encounter)-[:HAS_CLINICAL_PARAMETER]->(:ClinicalParameter {type:'HeartRate'})","rilevazione con date piu' prossima a endDate"],
+  prior:["(:Encounter)<-[:NEXT_ENCOUNTER*]-(:Encounter)","conteggio degli Encounter in regime Ordinario o Emergenza con startDate nei 365 giorni precedenti t0"],
+  age  :["(:Patient {birthDate})-[:HAS_ENCOUNTER]->(:Encounter)","differenza fra startDate del ricovero e birthDate"],
+  lvef :["(:Encounter)-[:HAS_CLINICAL_PARAMETER]->(:ClinicalParameter {type:'LVEF'})","se assente nel ricovero, risale la catena NEXT_CLINICAL_PARAMETER"]
+};
+
+function lp(e){var f=features(e),s=0;for(var k in COEF)s+=COEF[k]*f[k];return s;}
+
+/* hazard, incidenza cumulativa con rischio competitivo */
+function hazards(e){
+  var m=Math.exp(lp(e)), md=Math.exp(0.5*lp(e)), out=[], S=1, ci=0, ci30=0;
+  for(var w=0;w<5;w++){
+    var hr=1-Math.exp(-BASE_R[w]*m), hd=1-Math.exp(-BASE_D[w]*md);
+    ci+=S*hr;
+    out.push({w:w, h:hr, hd:hd, cum:ci});
+    S=S*(1-hr)*(1-hd);
+    if(w===2) ci30=ci;
+  }
+  return {rows:out, ci30:ci30, ci90:ci, S:S};
+}
+
+/* ---- coorte storica sintetica: 140 ricoveri gia' conclusi ---- */
+function makeEncounter(i, forceId){
+  var age=ri(58,91), lvef=ri(20,40);
+  var e={
+    id      : forceId || ("E"+(100000+i)),
+    pid     : String(1000000+ri(1,999999)),
+    sex     : rnd()<0.42?"F":"M",
+    age     : age, lvef: lvef,
+    los     : ri(4,16),
+    bnpIn   : ri(2200,9800),
+    bnpDrop : Math.round(rg(-62,8)),
+    weightDrop: +rg(0.2,5.2).toFixed(1),
+    ivDiur48: rnd()<0.34,
+    egfrIn  : ri(28,82),
+    egfrDelta: Math.round(rg(-14,7)),
+    k       : +rg(3.4,5.3).toFixed(1),
+    sbp     : ri(96,152), hr: ri(54,104),
+    priorAdm: rnd()<0.38 ? ri(1,3) : 0,
+    dischargeATC: [], admissionATC: []
+  };
+  /* terapia: ogni classe presente con probabilita' propria */
+  var pick=function(opts){return opts[Math.floor(rnd()*opts.length)];};
+  var bb=rnd()<0.86?pick(["C07AB07","C07AG02"]):null;
+  var ai=rnd()<0.78?pick(["C09DX04","C09AA05"]):null;
+  var mr=rnd()<0.52?pick(["C03DA01","C03DA04"]):null;
+  var sg=rnd()<0.71?pick(["A10BK01","A10BK03"]):null;
+  [bb,ai,mr,sg].forEach(function(c){if(c)e.dischargeATC.push(c);});
+  e.admissionATC=e.dischargeATC.slice();
+  /* alcune sospensioni introdotte fra ingresso e dimissione */
+  if(!mr && rnd()<0.6) e.admissionATC.push(pick(["C03DA01","C03DA04"]));
+  if(!ai && rnd()<0.4) e.admissionATC.push("C09AA05");
+  e.mraMissing = !mr;
+  return e;
+}
+function simulateOutcome(e){
+  var hz=hazards(e), S=1;
+  for(var w=0;w<5;w++){
+    var r=hz.rows[w];
+    if(rnd()<r.h){
+      var start=WINDOWS.slice(0,w).reduce(function(a,x){return a+x.d;},0);
+      e.outcome="readmit"; e.day=start+Math.max(1,Math.round(rnd()*WINDOWS[w].d)); return e;
+    }
+    if(rnd()<r.hd){ e.outcome="death"; return e; }
+  }
+  e.outcome="none"; return e;
+}
+var COHORT=[]; for(var i=0;i<140;i++) COHORT.push(simulateOutcome(makeEncounter(i)));
+
+/* ---- pazienti correnti, in dimissione oggi ---- */
+function patient(o){ var e=makeEncounter(0,o.id); for(var k in o) e[k]=o[k]; e.mraMissing = o.dischargeATC.every(function(c){return ATC[c].cls!=="MRA";}); return e; }
+var PATIENTS=[
+  patient({id:"15981990",pid:"1010276",name:"Paziente 1010276",sex:"F",age:78,lvef:38,los:8,
+    bnpIn:6420,bnpDrop:-11,weightDrop:1.2,ivDiur48:true,egfrIn:58,egfrDelta:-2,k:4.1,sbp:118,hr:68,priorAdm:1,
+    dischargeATC:["C07AB07","C09DX04","A10BK01"], admissionATC:["C07AB07","C09DX04","A10BK01","C03DA01"]}),
+  patient({id:"15982144",pid:"1010842",name:"Paziente 1010842",sex:"M",age:66,lvef:31,los:11,
+    bnpIn:8900,bnpDrop:-48,weightDrop:4.1,ivDiur48:false,egfrIn:71,egfrDelta:-1,k:4.4,sbp:124,hr:64,priorAdm:0,
+    dischargeATC:["C07AG02","C09DX04","C03DA01","A10BK03"], admissionATC:["C07AG02","C09AA05","C03DA01"]}),
+  patient({id:"15982307",pid:"1011509",name:"Paziente 1011509",sex:"M",age:84,lvef:27,los:14,
+    bnpIn:11200,bnpDrop:-18,weightDrop:1.6,ivDiur48:true,egfrIn:41,egfrDelta:-5,k:5.1,sbp:108,hr:82,priorAdm:1,
+    dischargeATC:["C07AB07","C09AA05"], admissionATC:["C07AB07","C09AA05","C03DA04","A10BK01"]}),
+  patient({id:"15982455",pid:"1012033",name:"Paziente 1012033",sex:"F",age:71,lvef:39,los:6,
+    bnpIn:3150,bnpDrop:-57,weightDrop:3.3,ivDiur48:false,egfrIn:79,egfrDelta:2,k:4.0,sbp:132,hr:71,priorAdm:0,
+    dischargeATC:["C07AB07","C09DX04","C03DA01","A10BK01"], admissionATC:["C07AB07","C09DX04","C03DA01","A10BK01"]}),
+  patient({id:"15982610",pid:"1012788",name:"Paziente 1012788",sex:"M",age:59,lvef:34,los:9,
+    bnpIn:5280,bnpDrop:-35,weightDrop:2.8,ivDiur48:false,egfrIn:64,egfrDelta:-6,k:4.7,sbp:109,hr:83,priorAdm:1,
+    dischargeATC:["C07AG02","C09DX04","A10BK01"], admissionATC:["C07AG02","C09DX04","A10BK01","C03DA01"]}),
+  patient({id:"15982799",pid:"1013401",name:"Paziente 1013401",sex:"F",age:88,lvef:36,los:12,
+    bnpIn:7640,bnpDrop:-24,weightDrop:1.9,ivDiur48:true,egfrIn:36,egfrDelta:-8,k:4.9,sbp:106,hr:88,priorAdm:2,
+    dischargeATC:["C07AB07","C03DA01"], admissionATC:["C07AB07","C03DA01","C09AA05"]})
+];
+
+/* medie di coorte: servono per centrare i contributi SHAP */
+var FBAR={}; (function(){
+  var keys=Object.keys(COEF);
+  keys.forEach(function(k){FBAR[k]=0;});
+  COHORT.forEach(function(e){var f=features(e);keys.forEach(function(k){FBAR[k]+=f[k]/COHORT.length;});});
+})();
+
+/* ==========================================================================
+   2. STATO E CALCOLI
+   ========================================================================== */
+var state={sel:0, mode:"hazard", k:12, sim:{mra:false,decong:false,stopIv:false}, focus:null, logged:null};
+
+/* applica le ipotesi controfattuali a una copia del ricovero */
+function withSim(e){
+  var c={}; for(var k in e) c[k]=e[k];
+  c.dischargeATC=e.dischargeATC.slice();
+  if(state.sim.mra && c.mraMissing){ c.dischargeATC.push("C03DA01"); c.mraMissing=false; }
+  if(state.sim.decong){ c.bnpDrop=Math.min(c.bnpDrop,-32); c.weightDrop=Math.max(c.weightDrop,3.0); }
+  if(state.sim.stopIv){ c.ivDiur48=false; }
+  return c;
+}
+function shap(e){
+  var f=features(e), out=[];
+  for(var k in COEF) out.push({k:k, v:COEF[k]*(f[k]-FBAR[k])});
+  out.sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v);});
+  return out.slice(0,7);
+}
+/* k-NN sulle quattro dimensioni cliniche dichiarate nell'elaborato */
+var KNN_AXES=["lvef","bnp","mra","egfr"];
+var KSD={}; (function(){
+  KNN_AXES.forEach(function(a){
+    var vals=COHORT.map(function(e){return features(e)[a];});
+    var m=vals.reduce(function(x,y){return x+y;},0)/vals.length;
+    var v=vals.reduce(function(x,y){return x+(y-m)*(y-m);},0)/vals.length;
+    KSD[a]={m:m, sd:Math.sqrt(v)||1};
+  });
+})();
+function neighbours(e,k){
+  var fe=features(e);
+  return COHORT.map(function(c){
+    var fc=features(c), d=0;
+    KNN_AXES.forEach(function(a){
+      var z=((fe[a]-KSD[a].m)/KSD[a].sd)-((fc[a]-KSD[a].m)/KSD[a].sd); d+=z*z;
+    });
+    return {e:c, d:Math.sqrt(d)};
+  }).sort(function(a,b){return a.d-b.d;}).slice(0,k);
+}
+
+/* ==========================================================================
+   3. RENDER
+   ========================================================================== */
+var $=function(id){return document.getElementById(id);};
+var pct=function(x){return (x*100).toFixed(1).replace(".",",")+" %";};
+var pct0=function(x){return Math.round(x*100)+" %";};
+
+function riskClass(ci){return ci>=0.25?"r-hi":ci>=0.15?"r-md":"r-lo";}
+
+function renderList(){
+  $("plist").innerHTML=PATIENTS.map(function(p,i){
+    var ci=hazards(p).ci30;
+    return '<button class="pitem" type="button" data-i="'+i+'" aria-current="'+(i===state.sel)+'">'+
+      '<div><div class="nm">'+p.name+'</div><div class="mt">'+p.sex+' &middot; '+p.age+' a &middot; LVEF '+p.lvef+' %</div></div>'+
+      '<span class="risk-badge '+riskClass(ci)+'">'+pct0(ci)+'</span></button>';
+  }).join("");
+  Array.prototype.forEach.call($("plist").children,function(b){
+    b.onclick=function(){ state.sel=+b.dataset.i; state.focus=null; state.logged=null;
+      state.sim={mra:false,decong:false,stopIv:false}; renderAll(); };
+  });
+}
+
+function renderBanner(e){
+  $("banner").innerHTML=
+    '<span class="id">'+e.name+'</span><span class="age">'+e.sex+' &middot; '+e.age+' anni</span>'+
+    '<span class="pill acc">HFrEF &middot; LVEF '+e.lvef+' %</span>'+
+    '<span class="pill">ICD-9 428.0 &middot; Scompenso cardiaco</span>'+
+    '<span class="pill">Degenza '+e.los+' giorni</span>'+
+    '<span class="pill">NT-proBNP '+e.bnpIn+' &rarr; '+Math.round(e.bnpIn*(1+e.bnpDrop/100))+' ng/L</span>'+
+    '<span class="t0">Istante di decisione t<sub>0</sub> &middot; dimissione 10 ott 2026</span>';
+}
+
+function renderChart(hz){
+  var W=470,H=228,PAD={l:34,r:8,t:26,b:34};
+  var vals=hz.rows.map(function(r){return state.mode==="hazard"?r.h:r.cum;});
+  var max=Math.max.apply(null,vals)*1.22;
+  var bw=(W-PAD.l-PAD.r)/5, inner=bw*0.62;
+  var base=H-PAD.b, scale=function(v){return (base-PAD.t)*(v/max);};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rischio per finestra temporale">';
+  /* griglia */
+  [0,0.25,0.5,0.75,1].forEach(function(f){
+    var y=base-(base-PAD.t)*f, lv=max*f;
+    s+='<line x1="'+PAD.l+'" y1="'+y.toFixed(1)+'" x2="'+(W-PAD.r)+'" y2="'+y.toFixed(1)+'" stroke="var(--rule)" stroke-width="1"/>';
+    s+='<text x="'+(PAD.l-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="var(--tx4)">'+Math.round(lv*100)+'%</text>';
+  });
+  /* banda fase vulnerabile */
+  s+='<rect x="'+PAD.l+'" y="'+PAD.t+'" width="'+(bw*2)+'" height="'+(base-PAD.t)+'" fill="var(--warn)" opacity="0.07" rx="6"/>';
+  s+='<text x="'+(PAD.l+bw*2-4)+'" y="'+(PAD.t+11)+'" text-anchor="end" font-size="8.5" font-weight="600" fill="var(--warn-tx)" letter-spacing="0.4">FASE VULNERABILE</text>';
+  /* barre */
+  var peak=vals.indexOf(Math.max.apply(null,hz.rows.map(function(r){return r.h;})));
+  hz.rows.forEach(function(r,i){
+    var v=vals[i], h=Math.max(2,scale(v)), x=PAD.l+bw*i+(bw-inner)/2, y=base-h;
+    var hot=(state.mode==="hazard"&&i===peak);
+    s+='<rect class="bar" data-i="'+i+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+inner.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="4" fill="'+(hot?"var(--warn)":"var(--blue)")+'" opacity="'+(hot?1:(1-i*0.08))+'"/>';
+    s+='<text x="'+(x+inner/2).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="600" fill="'+(hot?"var(--warn-tx)":"var(--blue-tx)")+'">'+(v*100).toFixed(1).replace(".",",")+'%</text>';
+    s+='<text x="'+(x+inner/2).toFixed(1)+'" y="'+(base+14)+'" text-anchor="middle" font-size="9.5" fill="var(--tx3)">'+WINDOWS[i].l+'</text>';
+  });
+  s+='<line x1="'+PAD.l+'" y1="'+base+'" x2="'+(W-PAD.r)+'" y2="'+base+'" stroke="var(--border-str)"/>';
+  s+='<text x="'+(W/2)+'" y="'+(H-3)+'" text-anchor="middle" font-size="9" fill="var(--tx4)">giorni dalla dimissione</text></svg>';
+  $("chart").innerHTML=s;
+
+  var tip=$("tip"), box=$("chart");
+  Array.prototype.forEach.call(box.querySelectorAll(".bar"),function(b){
+    b.addEventListener("mousemove",function(ev){
+      var r=hz.rows[+b.dataset.i], rect=box.getBoundingClientRect();
+      tip.innerHTML="Finestra "+WINDOWS[+b.dataset.i].l+"<br>Hazard "+pct(r.h)+" &middot; cumulativa "+pct(r.cum)+"<br>Rischio competitivo decesso "+pct(r.hd);
+      tip.style.left=(ev.clientX-rect.left)+"px"; tip.style.top=(ev.clientY-rect.top)+"px"; tip.style.opacity=1;
+    });
+    b.addEventListener("mouseleave",function(){tip.style.opacity=0;});
+  });
+}
+
+function renderKpi(hz,hz0){
+  $("ci30").textContent=pct0(hz.ci30); $("ci90").textContent=pct0(hz.ci90);
+  [["ci30d",hz.ci30,hz0.ci30],["ci90d",hz.ci90,hz0.ci90]].forEach(function(a){
+    var d=a[1]-a[2], el=$(a[0]);
+    if(Math.abs(d)<0.004){el.textContent="";return;}
+    el.textContent=(d<0?"\u2193 ":"\u2191 ")+Math.abs(Math.round(d*100))+" punti con la simulazione";
+    el.style.color=d<0?"var(--ok)":"var(--danger-tx)";
+  });
+}
+
+function renderShap(e){
+  var rows=shap(e), max=Math.max.apply(null,rows.map(function(r){return Math.abs(r.v);}))||1;
+  $("shap").innerHTML=rows.map(function(r){
+    var w=Math.abs(r.v)/max*48, pos=r.v>0;
+    var detail=fdetail(r.k,e);
+    return '<div class="srow'+(state.focus===r.k?" on":"")+'" data-k="'+r.k+'" role="button" tabindex="0">'+
+      '<div class="lab">'+FLABEL[r.k][0]+(detail?' <em>'+detail+'</em>':'')+'</div>'+
+      '<div class="sbar"><span class="axis"></span>'+
+      '<i style="'+(pos?"left:50%":"right:50%")+';width:'+w+'%;background:'+(pos?"var(--danger)":"var(--blue)")+';opacity:'+(0.55+0.45*Math.abs(r.v)/max)+'"></i>'+
+      '<b style="'+(pos?"left:calc(50% + "+w+"% + 5px)":"right:calc(50% + "+w+"% + 5px)")+';color:'+(pos?"var(--danger-tx)":"var(--blue-tx)")+'">'+(r.v>0?"+":"\u2212")+Math.abs(r.v).toFixed(2).replace(".",",")+'</b>'+
+      '</div></div>';
+  }).join("");
+  Array.prototype.forEach.call($("shap").children,function(el){
+    el.onclick=function(){ state.focus=(state.focus===el.dataset.k)?null:el.dataset.k; renderAll(); };
+    el.onkeydown=function(ev){ if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();el.onclick();} };
+  });
+}
+/* valore clinico grezzo mostrato accanto a ogni fattore */
+function fdetail(k,e){
+  switch(k){
+    case "bnp":  return (e.bnpDrop>0?"+":"\u2212")+Math.abs(e.bnpDrop)+" % (atteso \u2264 \u221230 %)";
+    case "iv":   return e.ivDiur48?"presente":"assente";
+    case "mra":  return e.mraMissing?"assente":"presente";
+    case "wt":   return "\u2212"+e.weightDrop.toFixed(1).replace(".",",")+" kg";
+    case "egfr": return e.egfrIn+" \u2192 "+(e.egfrIn+e.egfrDelta)+" mL/min";
+    case "sbp":  return e.sbp+" mmHg";
+    case "hr":   return e.hr+" bpm";
+    case "prior":return e.priorAdm+" nei 12 mesi";
+    case "age":  return e.age+" anni";
+    case "lvef": return e.lvef+" %";
+  } return "";
+}
+
+function renderKnn(e){
+  var nb=neighbours(e,state.k);
+  $("cohortN").textContent=COHORT.length;
+  $("kval").textContent=state.k;
+  var re=nb.filter(function(n){return n.e.outcome==="readmit"&&n.e.day<=30;});
+  var de=nb.filter(function(n){return n.e.outcome==="death";});
+  var no=nb.length-re.length-de.length;
+  $("cells").innerHTML=nb.map(function(n){
+    var c = n.e.outcome==="death" ? "#48484A" : (n.e.outcome==="readmit"&&n.e.day<=30) ? "var(--danger)" : "var(--border-str)";
+    var ttl = n.e.outcome==="death" ? "decesso" : n.e.outcome==="readmit" ? ("rientro al giorno "+n.e.day) : "nessun rientro a 90 gg";
+    return '<span class="cell" style="background:'+c+'" title="Ricovero '+n.e.id+' \u2014 '+ttl+'"></span>';
+  }).join("");
+  $("legend").innerHTML=
+    '<span><i class="lg" style="background:var(--danger)"></i>'+re.length+' riammessi \u2264 30 gg</span>'+
+    '<span><i class="lg" style="background:var(--border-str)"></i>'+no+' non riammessi</span>'+
+    '<span><i class="lg" style="background:#48484A"></i>'+de.length+' decessi</span>';
+
+  /* timeline dei rientri osservati */
+  var days=nb.filter(function(n){return n.e.outcome==="readmit";}).map(function(n){return n.e.day;}).sort(function(a,b){return a-b;});
+  var med=days.length?days[Math.floor(days.length/2)]:null;
+  var W=430,H=56,L=14,R=W-14;
+  var x=function(d){return L+(d/90)*(R-L);};
+  var s='<svg viewBox="0 0 '+W+' '+H+'"><text x="'+L+'" y="11" font-size="9.5" fill="var(--tx3)">Tempo al rientro osservato nei vicini</text>';
+  s+='<line x1="'+L+'" y1="32" x2="'+R+'" y2="32" stroke="var(--border-str)"/>';
+  [0,30,60,90].forEach(function(d){
+    s+='<line x1="'+x(d)+'" y1="28" x2="'+x(d)+'" y2="36" stroke="var(--border-str)"/>';
+    s+='<text x="'+x(d)+'" y="49" text-anchor="middle" font-size="8.5" fill="var(--tx4)">'+(d===90?"90 gg":d)+'</text>';
+  });
+  if(med!==null){
+    s+='<line x1="'+x(med)+'" y1="17" x2="'+x(med)+'" y2="36" stroke="var(--warn-tx)" stroke-dasharray="3 3"/>';
+    s+='<text x="'+(x(med)+4)+'" y="23" font-size="8.5" font-weight="600" fill="var(--warn-tx)">mediana '+med+' gg</text>';
+  }
+  days.forEach(function(d){ s+='<circle cx="'+x(d)+'" cy="32" r="4.2" fill="var(--danger)" opacity="0.8"/>'; });
+  $("knnChart").innerHTML=s+'</svg>';
+
+  var noMra=nb.filter(function(n){return n.e.mraMissing;}).length;
+  $("knnStrip").innerHTML=
+    '<b>'+re.length+' dei '+nb.length+'</b> casi analoghi sono rientrati entro 30 giorni'+(med!==null?', con mediana '+med+' giorni':'')+'. '+
+    '<b>'+noMra+'</b> erano stati dimessi senza MRA.<br>'+
+    '<span style="color:var(--tx3)">Profilo condiviso: LVEF, variazione di NT-proBNP, completezza terapeutica e profilo renale (distanza euclidea su z-score).</span>';
+}
+
+function renderMeds(e){
+  var dis={}, adm={};
+  e.dischargeATC.forEach(function(c){dis[ATC[c].cls]=c;});
+  e.admissionATC.forEach(function(c){adm[ATC[c].cls]=c;});
+  var ok='<span class="ic" style="background:var(--ok-bg)"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 5 l2.6 2.6 L9 1.6" stroke="var(--ok)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  var no='<span class="ic" style="background:var(--danger-bg)"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 2 l6 6 M8 2 l-6 6" stroke="var(--danger-tx)" stroke-width="1.8" stroke-linecap="round"/></svg></span>';
+  $("meds").innerHTML=CLASSES.map(function(cl){
+    var c=dis[cl], present=!!c, code=c||adm[cl];
+    return '<div class="med"><span>'+cl+'</span>'+
+      '<span class="atc mono">'+(code||"\u2014")+'</span>'+
+      '<span class="st" style="color:'+(present?"var(--ok)":"var(--danger-tx)")+'">'+(present?ok+"presente":no+"assente")+'</span>'+
+      (present?'<span class="dose">'+ATC[c].ex+'</span>':'')+'</div>';
+  }).join("");
+
+  var flags=[];
+  CLASSES.forEach(function(cl){
+    if(!dis[cl] && adm[cl]){
+      var code=adm[cl], just=[];
+      if(cl==="MRA"){ if(e.k>5.0) just.push("K\u207A "+e.k.toFixed(1).replace(".",",")+" mEq/L: iperkaliemia, sospensione coerente");
+                      if(e.egfrIn+e.egfrDelta<30) just.push("eGFR "+(e.egfrIn+e.egfrDelta)+": sospensione coerente"); }
+      if(cl==="ACE-i / ARNI"){ if(e.sbp<100) just.push("PA sistolica "+e.sbp+" mmHg: sospensione coerente"); }
+      var giust=just.length>0;
+      flags.push('<div class="flag" style="'+(giust?"background:var(--card-sub);border-color:var(--border)":"")+'">'+
+        '<div class="t">'+cl+' <span class="mono" style="font-weight:400;color:var(--tx3)">'+code+'</span> \u2014 sospeso fra ingresso e dimissione</div>'+
+        '<div class="d"'+(giust?' style="color:var(--tx3)"':'')+'>'+
+        (giust ? "Motivazione reperita nel grafo: "+just.join("; ")+"."
+               : "K\u207A "+e.k.toFixed(1).replace(".",",")+" mEq/L &middot; eGFR "+(e.egfrIn+e.egfrDelta)+" mL/min &middot; nessuna allergia registrata: nessuna controindicazione documentata. Da verificare prima della dimissione.")+
+        '</div></div>');
+    }
+  });
+  if(!flags.length) flags.push('<div class="flag" style="background:var(--card-sub);border-color:var(--border)"><div class="d" style="color:var(--tx3)">Nessuna sospensione rilevata fra terapia d\u2019ingresso e di dimissione.</div></div>');
+  $("medFlags").innerHTML=flags.join("");
+}
+
+function renderSims(e0){
+  var defs=[
+    {k:"mra", t:"Aggiungere un MRA alla dimissione", d:"Attivo solo quando la classe risulta assente e il grafo non documenta controindicazioni.", dis:!e0.mraMissing},
+    {k:"decong", t:"Prolungare 48 h per completare la decongestione", d:"Ipotizza NT-proBNP in calo \u2265 30 % e calo ponderale \u2265 3 kg alla dimissione.", dis:e0.bnpDrop<=-32},
+    {k:"stopIv", t:"Sospendere il diuretico e.v. 48 h prima", d:"Transizione alla via orale completata prima della dimissione.", dis:!e0.ivDiur48}
+  ];
+  $("sims").innerHTML=defs.map(function(d){
+    return '<label class="sw" style="'+(d.dis?"opacity:.45;cursor:not-allowed":"")+'">'+
+      '<input type="checkbox" data-k="'+d.k+'"'+(state.sim[d.k]?" checked":"")+(d.dis?" disabled":"")+'>'+
+      '<span><span class="tt">'+d.t+'</span><span class="dd">'+d.d+(d.dis?" &mdash; gi&agrave; soddisfatto":"")+'</span></span></label>';
+  }).join("");
+  Array.prototype.forEach.call($("sims").querySelectorAll("input"),function(inp){
+    inp.onchange=function(){ state.sim[inp.dataset.k]=inp.checked; renderAll(); };
+  });
+}
+
+function renderDelta(hz0,hz){
+  var d=hz.ci30-hz0.ci30, any=state.sim.mra||state.sim.decong||state.sim.stopIv;
+  $("delta").innerHTML= !any
+    ? '<div class="lab">Attiva una o pi&ugrave; ipotesi per vedere come si sposterebbe il rischio stimato a 30 giorni.</div>'
+    : '<div><div class="n">'+pct0(hz0.ci30)+'</div><div class="lab">osservato</div></div>'+
+      '<div class="arrowto">&rarr;</div>'+
+      '<div><div class="n" style="color:'+(d<0?"var(--ok)":"var(--danger-tx)")+'">'+pct0(hz.ci30)+'</div><div class="lab">simulato</div></div>'+
+      '<div class="lab" style="flex:1;min-width:180px">Variazione stimata dell\u2019incidenza cumulativa a 30 giorni: <b style="color:'+(d<0?"var(--ok)":"var(--danger-tx)")+'">'+(d<0?"\u2212":"+")+Math.abs(d*100).toFixed(1).replace(".",",")+' punti percentuali</b>. Associazione osservata nella coorte storica, non effetto causale garantito.</div>';
+}
+
+function renderGraphPath(e){
+  var keys = state.focus ? [state.focus] : shap(e).slice(0,4).map(function(r){return r.k;});
+  $("gpSub").innerHTML = state.focus
+    ? "Percorso che produce il fattore selezionato. Clicca di nuovo la riga per tornare alla vista d\u2019insieme."
+    : "Nodi e relazioni attraversati per i quattro fattori pi\u00f9 influenti. Clicca una riga del pannello \u201cPerch\u00e9\u201d per isolarne uno.";
+  $("gp").innerHTML=keys.map(function(k){
+    var p=FPATH[k];
+    var cy=p[0].replace(/\(:([A-Za-z]+)/g,'(<span class="n">:$1</span>').replace(/\[:([A-Z_*]+)\]/g,'[<span class="r">:$1</span>]');
+    return '<li><div style="font-weight:600;color:var(--tx);font-size:11.5px;margin-bottom:3px">'+FLABEL[k][0]+'</div>'+
+      '<div class="mono" style="font-size:10.5px;line-height:1.55">'+cy+'</div>'+
+      '<div style="color:var(--tx4);margin-top:3px;font-size:10.5px">'+p[1]+'</div></li>';
+  }).join("");
+  $("prov").innerHTML="Etichettatura in addestramento: <span class=\"mono\">(:Encounter)-[:NEXT_ENCOUNTER*]-&gt;(:Encounter {regime: 'Ordinario' | 'Emergenza'})</span>, primo ricovero successivo (le visite ambulatoriali non sono riammissioni), giorni = <span class=\"mono\">duration.inDays(e1.endDate, e2.startDate)</span>. "+
+    "In inferenza entrano solo i nodi con <span class=\"mono\">date &le; t<sub>0</sub></span>.";
+}
+
+function renderActions(e,hz){
+  var peak=0,mx=0; hz.rows.forEach(function(r,i){if(r.h>mx){mx=r.h;peak=i;}});
+  var days=[6,12,22,45,75][peak];
+  /* regola di traduzione nelle tre opzioni del quesito (soglie dimostrative, da concordare con i clinici) */
+  var h7=hz.rows[0].h, T1=0.06, T2=0.12, incompleta=e.bnpDrop>-30;
+  var ttl = h7<T1 ? "Percorso ambulatoriale ordinario · controllo entro "+days+" giorni"
+          : (h7>=T2 && incompleta) ? "Valutare prolungamento di 24-48 h · in alternativa controllo entro 6 giorni"
+          : "Visita precoce entro 7 giorni ± telemonitoraggio";
+  var why = h7<T1 ? "hazard 0-7 gg sotto la soglia di "+pct0(T1)
+          : (h7>=T2 && incompleta) ? "hazard 0-7 gg ≥ "+pct0(T2)+" con decongestione incompleta (NT-proBNP "+e.bnpDrop+" %)"
+          : "hazard 0-7 gg ≥ "+pct0(T1);
+  $("actions").innerHTML=
+    '<div><div class="ttl">'+ttl+'</div>'+
+    '<div class="mt">'+why+' &middot; finestra di rischio massimo '+WINDOWS[peak].l+' &middot; incidenza cumulativa a 30 giorni '+pct0(hz.ci30)+'</div></div>'+
+    '<div class="spacer" style="flex:1"></div>'+
+    (state.logged?'<span class="logged">'+state.logged+'</span>':'')+
+    '<button class="btn txt" data-a="ign">Ignora</button>'+
+    '<button class="btn sec" data-a="mod">Modifica data</button>'+
+    '<button class="btn pri" data-a="ok">Accetta e programma</button>';
+  Array.prototype.forEach.call($("actions").querySelectorAll("button"),function(b){
+    b.onclick=function(){
+      var a=b.dataset.a;
+      state.logged = a==="ok" ? "\u2713 Controllo programmato e decisione registrata"
+                   : a==="mod" ? "\u2713 Richiesta di modifica inviata alla segreteria"
+                   : "\u2713 Suggerimento ignorato, motivazione registrata";
+      renderActions(e,hz);
+    };
+  });
+}
+
+function renderAll(){
+  var e0=PATIENTS[state.sel], e=withSim(e0);
+  var hz0=hazards(e0), hz=hazards(e);
+  renderList(); renderBanner(e0);
+  renderChart(hz); renderKpi(hz,hz0);
+  renderShap(e); renderKnn(e); renderMeds(e);
+  renderSims(e0); renderDelta(hz0,hz);
+  renderGraphPath(e); renderActions(e,hz);
+}
+
+/* ---- controlli globali ---- */
+Array.prototype.forEach.call($("modeSeg").children,function(b){
+  b.onclick=function(){
+    state.mode=b.dataset.mode;
+    Array.prototype.forEach.call($("modeSeg").children,function(x){x.setAttribute("aria-pressed",x===b);});
+    renderAll();
+  };
+});
+$("kSlider").oninput=function(){ state.k=+this.value; renderKnn(withSim(PATIENTS[state.sel])); };
+
+(function(){
+  var cur=null;
+  try{ cur=localStorage.getItem("hfcp-theme"); }catch(err){}
+  if(cur) document.documentElement.setAttribute("data-theme",cur);
+  $("themeBtn").onclick=function(){
+    var dark=getComputedStyle(document.body).backgroundColor.indexOf("rgb(1")===0;
+    var next=(document.documentElement.getAttribute("data-theme")==="dark")?"light":"dark";
+    document.documentElement.setAttribute("data-theme",next);
+    try{ localStorage.setItem("hfcp-theme",next); }catch(err){}
+    renderAll();
+  };
+})();
+
+renderAll();
+</script>
+</body>
+</html>
