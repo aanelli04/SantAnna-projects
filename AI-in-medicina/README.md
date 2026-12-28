@@ -18,8 +18,6 @@ When a patient hospitalized for decompensated heart failure is discharged, the c
 
 - `Alberto_Anelli_AIinMedicina.pdf` — full design proposal (in Italian): clinical use case, graph-based data retrieval, AI pipeline and user flow, known limitations.
 - `dashboard-interattiva.html` — interactive dashboard mockup of the discharge panel (risk over time, contributing factors, analogous cases, therapy).
-- `Clinical_Co-pilot_Design_Challenge.docx` — design challenge document.
-- `mockup_HF_copilot.png` / `mockup_HF_copilot.svg` — interface mockup.
 
 ## Note
 
