@@ -1,0 +1,44 @@
+{
+  "n_samples": 1367,
+  "n_airfoils": 15,
+  "seed": 42,
+  "split_by_airfoil": {
+    "train": [
+      "DU-08-W-210",
+      "DU-91-W2-250",
+      "FFA-W3-211",
+      "FFA-W3-241",
+      "FFA-W3-332",
+      "NACA-63-3-418",
+      "OSO-24-WT2",
+      "OSO-27-WT2",
+      "OSO-30-WT2"
+    ],
+    "validation": [
+      "DU-00-W-212",
+      "DU-97-W-300",
+      "OSO-21-WT2"
+    ],
+    "test": [
+      "FFA-W3-270",
+      "FFA-W3-301",
+      "FFA-W3-360"
+    ]
+  },
+  "models": {
+    "cl": {
+      "architecture": "MLP 67-128-64-1, ReLU; independent per target",
+      "best_epoch": 17,
+      "test_mae": 0.3057822157042659,
+      "test_rmse": 0.42267738083387585,
+      "test_r2": 0.5713743437855396
+    },
+    "cd": {
+      "architecture": "MLP 67-128-64-1, ReLU; independent per target",
+      "best_epoch": 25,
+      "test_mae": 0.004028668829307941,
+      "test_rmse": 0.005776763929931069,
+      "test_r2": -0.4694957636855406
+    }
+  }
+}
